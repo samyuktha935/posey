@@ -1,0 +1,11 @@
+flask
+flask-cors
+pymongo
+bcrypt
+pyjwt
+scikit-learn
+pandas
+numpy
+opencv-python
+mediapipe
+requests

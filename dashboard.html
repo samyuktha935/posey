@@ -1,0 +1,413 @@
+<!doctype html>
+<html>
+  <head>
+    <title>POSEY Dashboard</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: "Segoe UI", sans-serif;
+        background: #f5f7fa;
+        color: #1f2937;
+      }
+
+      /* HEADER */
+      .header {
+        padding: 16px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid #e5e7eb;
+        background: #ffffff;
+      }
+
+      .header .logo {
+        font-size: 24px;
+        color: #2563eb;
+        font-weight: 700;
+        letter-spacing: 2px;
+      }
+
+      .user-bar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        border: 2px solid #2563eb;
+      }
+
+      .user-name {
+        font-size: 14px;
+        color: #374151;
+      }
+
+      .logout-btn {
+        background: #ffffff;
+        border: 1px solid #d1d5db;
+        color: #374151;
+        padding: 6px 12px;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+
+      .logout-btn:hover {
+        border-color: #ef4444;
+        color: #ef4444;
+      }
+
+      /* STATS */
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+        padding: 24px;
+      }
+
+      .card {
+        background: #ffffff;
+        padding: 22px;
+        border-radius: 10px;
+        text-align: center;
+        border: 2px solid #9683ed; /* stronger border */
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06); /* slightly stronger shadow */
+      }
+
+      .card h2 {
+        color: #2563eb;
+        font-size: 32px; /* bigger */
+        font-weight: 700;
+      }
+
+      .card p {
+        margin-top: 8px;
+        color: #374151; /* darker */
+        font-size: 19px;
+        font-weight: 600;
+      }
+
+      .card small {
+        font-size: 13px;
+        color: #6b7280;
+        font-weight: 500;
+      }
+
+      /* CHARTS */
+      .charts {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+
+        padding: 0 24px 24px;
+      }
+
+      .chart-box {
+        background: #ffffff;
+        padding: 20px;
+        border-radius: 10px;
+        height: 280px;
+      }
+
+      .chart-box h3 {
+        margin-bottom: 12px;
+        font-size: 17px;
+        font-weight: 600;
+        color: #111827;
+      }
+
+      hr {
+        border: 1px solid #e5e7eb;
+        margin: 0 24px;
+      }
+
+      .section-title {
+        padding: 20px 24px 6px;
+        font-size: 22px; /* bigger */
+        font-weight: 700; /* bold */
+        color: #111827;
+      }
+
+      /* POSES */
+      .pose-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 20px;
+        padding: 16px 24px 32px;
+      }
+
+      .pose {
+        background: #ffffff;
+        border-radius: 10px;
+        padding: 12px;
+        text-align: center;
+        cursor: pointer;
+        transition: 0.2s;
+        border: 2px solid #9683ed; /* stronger border */
+      }
+
+      .pose:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+      }
+
+      .pose img {
+        width: 100%;
+        height: 120px;
+        object-fit: contain;
+      }
+
+      .pose p {
+        margin-top: 10px;
+        font-weight: 600;
+        font-size: 25px;
+        color: #111827;
+      }
+
+      /* BADGES */
+      .type-badge {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        font-size: 10px;
+        padding: 3px 8px;
+        border-radius: 10px;
+        font-weight: 600;
+      }
+
+      .rep-b {
+        background: #e0f2fe;
+        color: #0284c7;
+      }
+
+      .hold-b {
+        background: #dcfce7;
+        color: #16a34a;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <div class="logo">POSEY</div>
+      <div class="user-bar">
+        <img class="avatar" id="userAvatar" src="" alt="" />
+        <span class="user-name" id="userName">Loading...</span>
+        <button class="logout-btn" onclick="logout()">Logout</button>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="card">
+        <h2 id="statStreak">🔥 0</h2>
+        <p>Day Streak</p>
+        <small>Keep going!</small>
+      </div>
+      <div class="card">
+        <h2 id="statAccuracy">0%</h2>
+        <p>Avg Pose Accuracy</p>
+      </div>
+      <div class="card">
+        <h2 id="statTime">0h 0m</h2>
+        <p>Total Workout Time</p>
+      </div>
+    </div>
+
+    <div class="charts">
+      <div class="chart-box">
+        <h3>Workout Accuracy</h3>
+        <canvas id="pieChart"></canvas>
+      </div>
+      <div class="chart-box">
+        <h3>Daily Progress (This Week)</h3>
+        <canvas id="lineChart"></canvas>
+      </div>
+    </div>
+
+    <hr />
+    <div class="section-title">Choose Your Exercise</div>
+
+    <div class="pose-grid">
+      <div class="pose" onclick="go('squat')">
+        <span class="type-badge rep-b">REP</span>
+        <img src="images/squat.png" />
+        <p>Squat</p>
+      </div>
+      <div class="pose" onclick="go('pushup')">
+        <span class="type-badge rep-b">REP</span>
+        <img src="images/pushup.png" />
+        <p>Pushup</p>
+      </div>
+      <div class="pose" onclick="go('plank')">
+        <span class="type-badge hold-b">HOLD</span>
+        <img src="images/plank.png" />
+        <p>Plank</p>
+      </div>
+      <div class="pose" onclick="go('bicep-curl')">
+        <span class="type-badge rep-b">REP</span>
+        <img src="images/bicep-curl.png" />
+        <p>Bicep Curl</p>
+      </div>
+      <div class="pose" onclick="go('shoulder-press')">
+        <span class="type-badge rep-b">REP</span>
+        <img src="images/shoulder-press.png" />
+        <p>Shoulder Press</p>
+      </div>
+      <div class="pose" onclick="go('pranamasana')">
+        <span class="type-badge hold-b">HOLD</span>
+        <img src="images/pranamasana.png" />
+        <p>Pranamasana</p>
+      </div>
+      <div class="pose" onclick="go('hasta-uttanasana')">
+        <span class="type-badge hold-b">HOLD</span>
+        <img src="images/hasta-uttanasana.png" />
+        <p>Hasta Uttanasana</p>
+      </div>
+      <div class="pose" onclick="go('padahastasana')">
+        <span class="type-badge hold-b">HOLD</span>
+        <img src="images/padahastasana.png" />
+        <p>Padahastasana</p>
+      </div>
+      <div class="pose" onclick="go('ashwa-sanchalanasana')">
+        <span class="type-badge hold-b">HOLD</span>
+        <img src="images/ashwa-sanchalanasana.png" />
+        <p>Ashwa Sanchalanasana</p>
+      </div>
+      <div class="pose" onclick="go('dandasana')">
+        <span class="type-badge hold-b">HOLD</span>
+        <img src="images/dandasana.png" />
+        <p>Dandasana</p>
+      </div>
+      <div class="pose" onclick="go('ashtanga-namaskara')">
+        <span class="type-badge hold-b">HOLD</span>
+        <img src="images/ashtanga-namaskara.png" />
+        <p>Ashtanga Namaskara</p>
+      </div>
+      <div class="pose" onclick="go('bhujangasana')">
+        <span class="type-badge hold-b">HOLD</span>
+        <img src="images/bhujangasana.png" />
+        <p>Bhujangasana</p>
+      </div>
+      <div class="pose" onclick="go('adho-mukha-svanasana')">
+        <span class="type-badge hold-b">HOLD</span>
+        <img src="images/adho-mukha-svanasana.png" />
+        <p>Adho Mukha Svanasana</p>
+      </div>
+    </div>
+
+    <script>
+      const API = window.location.origin;
+      const token = localStorage.getItem("posey_token");
+      const user = JSON.parse(localStorage.getItem("posey_user") || "{}");
+
+      if (!token) {
+        window.location = "index.html";
+      }
+
+      // User info
+      document.getElementById("userName").innerText = user.name || "User";
+      document.getElementById("userAvatar").src =
+        user.avatar ||
+        `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name || "U")}&background=00f5a0&color=07090d`;
+
+      function go(pose) {
+        window.location = "workout.html?pose=" + pose;
+      }
+      function logout() {
+        localStorage.clear();
+        window.location = "index.html";
+      }
+
+      // ── Charts ────────────────────────────────────────────────────────────────────
+      const pieChart = new Chart(document.getElementById("pieChart"), {
+        type: "doughnut",
+        data: {
+          labels: ["Correct", "Incorrect"],
+          datasets: [
+            {
+              data: [0, 100],
+              backgroundColor: ["#00f5a0", "#1a2027"],
+              borderWidth: 0,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "70%",
+          plugins: {
+            legend: { labels: { color: "#7a8a9a", font: { size: 12 } } },
+          },
+        },
+      });
+
+      const lineChart = new Chart(document.getElementById("lineChart"), {
+        type: "line",
+        data: {
+          labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+          datasets: [
+            {
+              label: "Accuracy %",
+              data: [0, 0, 0, 0, 0, 0, 0],
+              borderColor: "#00f5a0",
+              backgroundColor: "rgba(0,245,160,0.08)",
+              fill: true,
+              tension: 0.4,
+              pointBackgroundColor: "#00f5a0",
+              pointRadius: 4,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              min: 0,
+              max: 100,
+              ticks: { color: "#7a8a9a" },
+              grid: { color: "#1f2933" },
+            },
+            x: { ticks: { color: "#7a8a9a" }, grid: { color: "#1f2933" } },
+          },
+          plugins: { legend: { labels: { color: "#7a8a9a" } } },
+        },
+      });
+
+      // ── Load stats ────────────────────────────────────────────────────────────────
+      async function loadStats() {
+        try {
+          const r = await fetch(API + "/dashboard_stats", {
+            headers: { Authorization: "Bearer " + token },
+          });
+          const d = await r.json();
+          document.getElementById("statStreak").innerText =
+            "🔥 " + (d.streak || 0);
+          document.getElementById("statAccuracy").innerText =
+            (d.avg_accuracy || 0) + "%";
+          document.getElementById("statTime").innerText =
+            d.workout_time || "0h 0m";
+          pieChart.data.datasets[0].data = [
+            d.correct_pct || 0,
+            d.wrong_pct || 100,
+          ];
+          pieChart.update();
+          lineChart.data.datasets[0].data = d.daily_progress || [
+            0, 0, 0, 0, 0, 0, 0,
+          ];
+          lineChart.update();
+        } catch (e) {}
+      }
+      loadStats();
+      setInterval(loadStats, 10000);
+    </script>
+  </body>
+</html>

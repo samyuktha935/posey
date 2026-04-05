@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>POSEY AI Trainer</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+
+body{
+    font-size:16px;
+    font-weight:500;
+    font-family:Arial,sans-serif;
+    background:#f5f7fa;
+    color:#136eed;
+}
+
+.container{
+    display:grid;
+    grid-template-columns:1fr 340px;
+    height:100vh;
+}
+
+/* CAMERA */
+.camera{
+    background:#e5e7eb;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    position:relative;
+    overflow:hidden;
+}
+
+#feed{
+    max-width:100%;
+    max-height:100%;
+    display:none;
+}
+
+.placeholder{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:16px;
+    color:#0952e4;
+    width:100%;
+    height:100%;
+    position:absolute;
+    top:0;
+    left:0;
+}
+
+.placeholder svg{opacity:0.3;}
+.placeholder span{font-size:15px;}
+
+#loadingOverlay{
+    display:none;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:14px;
+    position:absolute;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    background:#e5e7eb;
+}
+
+#loadingOverlay .spinner{
+    width:40px;
+    height:40px;
+    border:3px solid #d1d5db;
+    border-top-color:#2563eb;
+    border-radius:50%;
+    animation:spin .8s linear infinite;
+}
+
+#loadingOverlay span{
+    font-size:20px;
+    color:#6b7280;
+}
+
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.pose-chip{
+    position:absolute;
+    top:16px;
+    left:16px;
+    background:#ffffff;
+    padding:8px 16px;
+    border-radius:8px;
+    font-size:14px;
+    border-left:3px solid #2563eb;
+    color:#1f2937;
+}
+
+.ml-chip{
+    position:absolute;
+    top:16px;
+    right:16px;
+    padding:7px 16px;
+    border-radius:8px;
+    font-size:13px;
+    font-weight:bold;
+    display:none;
+}
+
+.ml-chip.correct{
+    background:#dcfce7;
+    border:1px solid #22c55e;
+    color:#166534;
+}
+
+.ml-chip.wrong{
+    background:#fee2e2;
+    border:1px solid #ef4444;
+    color:#991b1b;
+}
+
+.statsbar{
+    position:absolute;
+    bottom:20px;
+    left:50%;
+    transform:translateX(-50%);
+    background:#ffffff;
+    padding:12px 28px;
+    border-radius:12px;
+    display:none;
+    gap:28px;
+    border:1px solid #e5e7eb;
+}
+
+.statitem{text-align:center;}
+
+.statlabel{
+    font-size:10px;
+    color:#6b7280;
+    text-transform:uppercase;
+    letter-spacing:1px;
+}
+
+.statval{
+    font-size:22px;
+    font-weight:bold;
+    color:#2563eb;
+    margin-top:2px;
+}
+
+.statval.blue{color:#2563eb;}
+
+/* PANEL */
+.panel{
+    background:#ffffff;
+    padding:18px;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    overflow-y:auto;
+}
+
+.panel-header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+}
+
+.panel-header h2{font-size:20px;
+    font-weight:600;}
+
+.back-btn{
+    background:#f9fafb;          /* light gray background */
+    border:1.5px solid #9ca3af;  /* stronger border */
+    color:#111827;               /* dark text */
+    padding:8px 16px;
+    border-radius:8px;
+    cursor:pointer;
+    font-size:14px;
+    font-weight:600; 
+}
+
+.back-btn:hover{
+    border-color:#2563eb;
+    color:#2563eb;
+}
+
+.badge{
+    display:inline-block;
+    padding:4px 14px;
+    border-radius:20px;
+    font-size:11px;
+    font-weight:bold;
+    letter-spacing:1px;
+}
+
+.rep-badge{
+    background:#e0f2fe;
+    color:#0284c7;
+    border:1px solid #0284c7;
+}
+
+.hold-badge{
+    background:#dcfce7;
+    color:#16a34a;
+    border:1px solid #16a34a;
+}
+
+#poseImg{
+    width:100%;
+    border-radius:10px;
+    background:#f3f4f6;
+    min-height:140px;
+    object-fit:contain;
+}
+
+/* COUNTER */
+.big-counter{text-align:center;padding:6px 0;}
+
+.count-num{
+    font-size:56px;
+    font-weight:bold;
+    line-height:1;
+}
+
+.count-num.green{color:#2563eb;}
+.count-num.blue{color:#2563eb;}
+
+.count-lbl{
+    font-size:14px;
+    font-weight:500;
+    margin-top:4px;
+}
+
+/* ACCURACY */
+.acc-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+.acc-row span{font-size:14px;
+    color:#111827;   /* dark black */
+    font-weight:600;}
+.acc-row strong{font-size:14px;}
+
+.acc-bar{
+    height:8px;
+    background:#e5e7eb;
+    border-radius:4px;
+    overflow:hidden;
+    margin:4px 0 10px;
+}
+
+.acc-fill{
+    height:100%;
+    width:0%;
+    border-radius:4px;
+    transition:width .4s,background .4s;
+}
+
+/* FEEDBACK */
+#feedback{
+    padding:11px 13px;
+    background:#e0f2fe;
+    border-left:3px solid #2563eb;
+    border-radius:6px;
+    font-size:13px;
+    color:#1e3a8a;
+    min-height:18px;
+}
+
+#feedback.warn{
+    background:#fef3c7;
+    border-color:#f59e0b;
+    color:#92400e;
+}
+
+#feedback.bad{
+    background:#fee2e2;
+    border-color:#ef4444;
+    color:#991b1b;
+}
+
+/* ANGLES */
+.angles{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:6px;
+}
+
+.ang{
+    background:#f9fafb;
+    border-radius:8px;
+    padding:8px 4px;
+    text-align:center;
+    border:1px solid #e5e7eb;
+}
+
+.ang-val{
+    font-size:16px;
+    font-weight:700;
+    color:#111827; 
+}
+
+.ang-name{
+    font-size:12px;
+    color:#111827;  
+    font-weight:600;
+    text-transform:uppercase;
+    margin-top:2px;
+}
+
+/* SUMMARY */
+#summary{
+    display:none;
+    background:#ecfdf5;
+    border-radius:10px;
+    padding:14px;
+    border:1px solid #22c55e;
+}
+
+#summary h4{
+    color:#16a34a;
+    font-size:13px;
+    margin-bottom:8px;
+}
+
+.sum-row{
+    display:flex;
+    justify-content:space-between;
+    font-size:13px;
+    margin:3px 0;
+    color:#374151;
+}
+
+.sum-row span:last-child{
+    color:#16a34a;
+    font-weight:bold;
+}
+
+/* BUTTONS */
+.btn-start{
+    background:#2563eb;
+    border:none;
+    padding:12px;
+    border-radius:10px;
+    cursor:pointer;
+    font-weight:bold;
+    width:100%;
+    font-size:15px;
+    color:white;
+}
+
+.btn-start:hover{background:#1d4ed8;}
+
+.btn-stop{
+    background:#ef4444;
+    border:none;
+    padding:12px;
+    border-radius:10px;
+    cursor:pointer;
+    font-weight:bold;
+    width:100%;
+    font-size:15px;
+    color:white;
+    display:none;
+}
+
+.btn-stop:hover{background:#dc2626;}
+
+.btn-dash{
+   background:#ffffff;
+    border:1px solid #9ca3af;   /* darker border */
+    padding:12px;
+    border-radius:10px;
+    cursor:pointer;
+    width:100%;
+    font-size:15px;
+    color:#111827;              /* dark text */
+    font-weight:600;  
+}
+
+.btn-dash:hover{
+    border-color:#2563eb;
+    color:#2563eb;
+    background:#f0f7ff;
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- CAMERA -->
+  <div class="camera">
+    <canvas id="feed"></canvas>
+
+    <!-- shown before Start is clicked -->
+    <div class="placeholder" id="placeholder">
+      <svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1">
+        <path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/>
+      </svg>
+      <span>Press Start AI Trainer to begin</span>
+    </div>
+
+    <!-- shown while stream is connecting -->
+    <div id="loadingOverlay">
+      <div class="spinner"></div>
+      <span>Connecting to camera...</span>
+    </div>
+
+    <div class="pose-chip" id="poseChip" style="display:none"></div>
+    <div class="ml-chip" id="mlChip"></div>
+    <div class="statsbar" id="statsbar">
+      <div class="statitem"><div class="statlabel">Accuracy</div><div class="statval" id="sAcc">0%</div></div>
+      <div class="statitem" id="sRepWrap"><div class="statlabel">Reps</div><div class="statval" id="sReps">0</div></div>
+      <div class="statitem" id="sHoldWrap" style="display:none"><div class="statlabel">Hold</div><div class="statval blue" id="sHold">0s</div></div>
+    </div>
+  </div>
+
+  <!-- PANEL -->
+  <div class="panel">
+    <div class="panel-header">
+      <h2 id="poseTitle">Trainer</h2>
+      <button class="back-btn" onclick="goBack()">← Dashboard</button>
+    </div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;">
+      <div id="poseBadge" class="badge rep-badge">REP BASED</div>
+      <button id="voiceBtn" onclick="toggleVoice()"
+        style="background:#0c1015;border:1px solid #00f5a0;color:#00f5a0;padding:5px 12px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:bold;">
+        🔊 Voice ON
+      </button>
+    </div>
+
+    <img id="poseImg" alt="Reference Pose">
+
+    <div class="big-counter" id="counterBlock">
+      <div class="count-num green" id="countNum">0</div>
+      <div class="count-lbl" id="countLbl">reps completed</div>
+    </div>
+
+    <div>
+      <div class="acc-row"><span>Pose Accuracy</span><strong id="accLabel">0%</strong></div>
+      <div class="acc-bar"><div class="acc-fill" id="accFill"></div></div>
+    </div>
+
+    <div id="feedback">Waiting...</div>
+
+    <div class="angles">
+      <div class="ang"><div class="ang-val" id="aKnee">—</div><div class="ang-name">Knee</div></div>
+      <div class="ang"><div class="ang-val" id="aHip">—</div><div class="ang-name">Hip</div></div>
+      <div class="ang"><div class="ang-val" id="aSpine">—</div><div class="ang-name">Spine</div></div>
+      <div class="ang"><div class="ang-val" id="aElbow">—</div><div class="ang-name">Elbow</div></div>
+      <div class="ang"><div class="ang-val" id="aAnkle">—</div><div class="ang-name">Ankle</div></div>
+      <div class="ang"><div class="ang-val" id="aNeck">—</div><div class="ang-name">Neck</div></div>
+    </div>
+
+    <div id="summary">
+      <h4>Session Summary</h4>
+      <div class="sum-row"><span>Pose</span><span id="sumPose">—</span></div>
+      <div class="sum-row"><span>Accuracy</span><span id="sumAcc">—</span></div>
+      <div class="sum-row"><span>Result</span><span id="sumResult">—</span></div>
+      <div class="sum-row"><span>Duration</span><span id="sumDur">—</span></div>
+    </div>
+
+    <button class="btn-start" id="btnStart" onclick="startSession()">▶ Start AI Trainer</button>
+    <button class="btn-stop"  id="btnStop"  onclick="stopSession()">■ Stop Session</button>
+    <button class="btn-dash"  onclick="goBack()">← Back to Dashboard</button>
+  </div>
+</div>
+
+<script>
+const API   = window.location.origin
+const token = localStorage.getItem('posey_token')
+const slug  = new URLSearchParams(window.location.search).get('pose') || 'squat'
+
+const NAMES = {
+  'squat':'Squat','pushup':'Push Up','plank':'Plank',
+  'bicep-curl':'Bicep Curl','shoulder-press':'Shoulder Press',
+  'pranamasana':'Pranamasana','hasta-uttanasana':'Hasta Uttanasana',
+  'padahastasana':'Padahastasana','ashwa-sanchalanasana':'Ashwa Sanchalanasana',
+  'dandasana':'Dandasana','ashtanga-namaskara':'Ashtanga Namaskara',
+  'bhujangasana':'Bhujangasana','adho-mukha-svanasana':'Adho Mukha Svanasana',
+}
+const REP_POSES = ['squat','pushup','bicep-curl','shoulder-press']
+const isRep     = REP_POSES.includes(slug)
+const name      = NAMES[slug] || slug
+
+document.getElementById('poseTitle').innerText = name
+document.getElementById('poseChip').innerText  = name
+document.getElementById('poseImg').src         = 'images/'+slug+'.png'
+
+const badge = document.getElementById('poseBadge')
+if(isRep){
+  badge.className='badge rep-badge'; badge.innerText='REP BASED'
+  document.getElementById('countLbl').innerText='reps completed'
+  document.getElementById('countNum').className='count-num green'
+  document.getElementById('sRepWrap').style.display='block'
+  document.getElementById('sHoldWrap').style.display='none'
+} else {
+  badge.className='badge hold-badge'; badge.innerText='HOLD BASED'
+  document.getElementById('countLbl').innerText='seconds held'
+  document.getElementById('countNum').className='count-num blue'
+  document.getElementById('sRepWrap').style.display='none'
+  document.getElementById('sHoldWrap').style.display='block'
+}
+
+let interval=null, startTime=null, lastAcc=0, feedRetries=0
+
+// ── Voice Coach ───────────────────────────────────────────────────────────────
+const synth       = window.speechSynthesis
+let lastSpoken    = ''       // last message spoken — avoid repeating
+let lastSpokeTime = 0        // timestamp of last speech
+let lastRepCount  = 0        // track rep count to announce new reps
+let voiceEnabled  = true
+const SPEAK_COOLDOWN = 4000  // ms between any two spoken messages
+
+function speak(text, priority=false){
+  if(!voiceEnabled) return
+  const now = Date.now()
+  // Don't repeat the same message unless enough time has passed
+  if(text === lastSpoken && now - lastSpokeTime < 8000) return
+  // Don't speak too frequently unless it's a priority message (new rep, form correction)
+  if(!priority && now - lastSpokeTime < SPEAK_COOLDOWN) return
+  synth.cancel()
+  const utt = new SpeechSynthesisUtterance(text)
+  utt.rate   = 1.05
+  utt.pitch  = 1.0
+  utt.volume = 1.0
+  // Pick a clear English voice if available
+  const voices = synth.getVoices()
+  const preferred = voices.find(v => v.lang.startsWith('en') && v.localService)
+               || voices.find(v => v.lang.startsWith('en'))
+  if(preferred) utt.voice = preferred
+  synth.speak(utt)
+  lastSpoken    = text
+  lastSpokeTime = now
+}
+
+// Clean up feedback text for speech (remove emoji/symbols)
+function cleanForSpeech(text){
+  return text.replace(/[✓⚠✗►■←]/g,'').replace(/\s+/g,' ').trim()
+}
+
+function authHeader(){
+  return token
+    ? {'Authorization':'Bearer '+token,'Content-Type':'application/json'}
+    : {'Content-Type':'application/json'}
+}
+
+// ── Feed: canvas-based MJPEG reader (avoids Chrome onerror bug on <img>) ────────
+const feedEl   = document.getElementById('feed')
+const feedCtx  = feedEl.getContext('2d')
+feedEl.width   = 640
+feedEl.height  = 480
+let   feedReader = null
+let   feedActive = false
+
+async function loadFeed(){
+  feedActive = true
+  document.getElementById('loadingOverlay').style.display = 'flex'
+  feedEl.style.display = 'none'
+
+  try{
+    const resp = await fetch(API + '/video_feed', {cache: 'no-store'})
+    if(!resp.ok || !resp.body){ throw new Error('stream not ok') }
+
+    feedReader = resp.body.getReader()
+    const boundary = new TextEncoder().encode('\r\n--frame\r\n')
+    let   buf = new Uint8Array(0)
+    let   firstFrame = true
+
+    while(feedActive){
+      const { value, done } = await feedReader.read()
+      if(done || !feedActive) break
+
+      // Append chunk to buffer
+      const tmp = new Uint8Array(buf.length + value.length)
+      tmp.set(buf); tmp.set(value, buf.length)
+      buf = tmp
+
+      // Find JPEG SOI (FF D8) and EOI (FF D9) markers
+      let start = -1
+      for(let i = 0; i < buf.length - 1; i++){
+        if(buf[i] === 0xFF && buf[i+1] === 0xD8){ start = i; break }
+      }
+      let end = -1
+      if(start !== -1){
+        for(let i = start + 2; i < buf.length - 1; i++){
+          if(buf[i] === 0xFF && buf[i+1] === 0xD9){ end = i + 2; break }
+        }
+      }
+
+      if(start !== -1 && end !== -1){
+        const jpeg = buf.slice(start, end)
+        buf = buf.slice(end)  // keep remainder
+
+        const blob = new Blob([jpeg], {type: 'image/jpeg'})
+        const url  = URL.createObjectURL(blob)
+        const img  = new Image()
+        img.onload = () => {
+          feedCtx.drawImage(img, 0, 0, feedEl.width, feedEl.height)
+          URL.revokeObjectURL(url)
+          if(firstFrame){
+            firstFrame = false
+            document.getElementById('loadingOverlay').style.display = 'none'
+            feedEl.style.display = 'block'
+          }
+        }
+        img.src = url
+      }
+
+      // Prevent buffer growing unbounded if no JPEG found
+      if(buf.length > 500000) buf = new Uint8Array(0)
+    }
+  }catch(e){
+    console.error('Feed error:', e)
+    if(feedActive){
+      document.getElementById('loadingOverlay').querySelector('span').innerText =
+        'Stream error — check terminal, then refresh'
+    }
+  }
+}
+
+function stopFeed(){
+  feedActive = false
+  if(feedReader){ try{ feedReader.cancel() }catch(e){} feedReader = null }
+  feedEl.style.display = 'none'
+  feedCtx.clearRect(0, 0, feedEl.width, feedEl.height)
+}
+
+// ── Session control ───────────────────────────────────────────────────────────
+async function startSession(){
+  try{
+    await fetch(API+'/start',{method:'POST',headers:authHeader(),body:JSON.stringify({pose:slug})})
+    await fetch(API+'/session/start',{method:'POST',headers:authHeader()})
+    startTime = Date.now()
+    feedRetries = 0
+    lastRepCount = 0
+    lastSpoken = ''
+
+    document.getElementById('placeholder').style.display    = 'none'
+    document.getElementById('loadingOverlay').style.display = 'flex'
+    document.getElementById('poseChip').style.display       = 'block'
+    document.getElementById('statsbar').style.display       = 'flex'
+    document.getElementById('btnStart').style.display       = 'none'
+    document.getElementById('btnStop').style.display        = 'block'
+    document.getElementById('summary').style.display        = 'none'
+
+    // loadFeed() streams frames onto canvas — handles its own show/hide
+    loadFeed()  // intentionally not awaited — runs in background
+
+    interval = setInterval(pollStats, 500)
+  } catch(e){
+    alert('❌ Cannot connect to app.py\n\nMake sure you ran:\n  python app.py')
+  }
+}
+
+async function stopSession(){
+  clearInterval(interval); interval = null
+  await fetch(API+'/stop',{method:'POST',headers:authHeader()})
+  await fetch(API+'/session/end',{method:'POST',headers:authHeader()})
+
+  stopFeed()
+
+  document.getElementById('placeholder').style.display    = 'flex'
+  document.getElementById('loadingOverlay').style.display = 'none'
+  document.getElementById('poseChip').style.display       = 'none'
+  document.getElementById('statsbar').style.display       = 'none'
+  document.getElementById('mlChip').style.display         = 'none'
+  document.getElementById('btnStart').style.display       = 'block'
+  document.getElementById('btnStop').style.display        = 'none'
+
+  const dur = Math.round((Date.now()-startTime)/1000)
+  const m=Math.floor(dur/60), s=dur%60
+  document.getElementById('sumPose').innerText   = name
+  document.getElementById('sumAcc').innerText    = lastAcc+'%'
+  document.getElementById('sumResult').innerText = document.getElementById('countNum').innerText + (isRep?' reps':' sec best')
+  document.getElementById('sumDur').innerText    = m+'m '+s+'s'
+  document.getElementById('summary').style.display = 'block'
+}
+
+async function pollStats(){
+  try{
+    const r = await fetch(API+'/stats')
+    const d = await r.json()
+    const acc = d.accuracy||0; lastAcc = acc
+
+    document.getElementById('accLabel').innerText = acc+'%'
+    document.getElementById('sAcc').innerText     = acc+'%'
+    const col = acc>=70?'#00f5a0':acc>=50?'#f5c400':'#ff4e4e'
+    document.getElementById('accFill').style.cssText = `width:${acc}%;background:${col}`
+    document.getElementById('sAcc').style.color = col
+
+    const fb = document.getElementById('feedback')
+    fb.innerText = d.feedback||'Waiting...'
+    fb.className = acc>=70?'':acc>=50?'warn':'bad'
+
+    const val = isRep ? d.reps : d.hold
+    document.getElementById('countNum').innerText = val
+    if(isRep) document.getElementById('sReps').innerText = val
+    else       document.getElementById('sHold').innerText = val+'s'
+
+    const chip = document.getElementById('mlChip')
+    if(d.ml_result){
+      chip.style.display = 'block'
+      chip.className     = 'ml-chip '+(d.ml_result==='correct'?'correct':'wrong')
+      chip.innerText     = d.ml_result==='correct'?'✓ Correct Form':'✗ Fix Form'
+    }
+
+    // ── Voice feedback ────────────────────────────────────────────────────────
+    if(d.feedback && d.feedback !== 'Waiting...'){
+      const msg = cleanForSpeech(d.feedback)
+      if(d.ml_result === 'wrong' && msg){
+        // Form correction — speak every 4s if still wrong
+        speak(msg, false)
+      } else if(d.ml_result === 'correct' && msg.toLowerCase().includes('good')){
+        // Positive feedback — speak but less urgently
+        speak(msg, false)
+      }
+    }
+
+    // Announce new reps
+    if(isRep){
+      const reps = d.reps || 0
+      if(reps > lastRepCount){
+        const diff = reps - lastRepCount
+        lastRepCount = reps
+        if(reps % 5 === 0 && reps > 0){
+          speak(reps + ' reps! Keep it up!', true)
+        } else {
+          speak(String(reps), true)
+        }
+      }
+    }
+
+    const ang = d.angles||{}
+    document.getElementById('aKnee').innerText  = ang.knee  !==undefined ? ang.knee+'°'  : '—'
+    document.getElementById('aHip').innerText   = ang.hip   !==undefined ? ang.hip+'°'   : '—'
+    document.getElementById('aSpine').innerText = ang.spine !==undefined ? ang.spine+'°' : '—'
+    document.getElementById('aElbow').innerText = ang.elbow !==undefined ? ang.elbow+'°' : '—'
+    document.getElementById('aAnkle').innerText = ang.ankle !==undefined ? ang.ankle+'°' : '—'
+    document.getElementById('aNeck').innerText  = ang.neck  !==undefined ? ang.neck+'°'  : '—'
+  }catch(e){}
+}
+
+function toggleVoice(){
+  voiceEnabled = !voiceEnabled
+  const btn = document.getElementById('voiceBtn')
+  btn.innerText  = voiceEnabled ? '🔊 Voice ON' : '🔇 Voice OFF'
+  btn.style.borderColor = voiceEnabled ? '#00f5a0' : '#555'
+  btn.style.color       = voiceEnabled ? '#00f5a0' : '#555'
+  if(!voiceEnabled) synth.cancel()
+}
+
+async function goBack(){
+  if(interval){
+    clearInterval(interval); interval = null
+    await fetch(API+'/stop',{method:'POST',headers:authHeader()}).catch(()=>{})
+    await fetch(API+'/session/end',{method:'POST',headers:authHeader()}).catch(()=>{})
+  }
+  window.location = 'dashboard.html'
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>POSEY — AI Fitness</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+
+body{
+    font-family:'Segoe UI',sans-serif;
+    background:#f5f7fa;
+    color:#1f2937;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+}
+
+.wrap{
+    width:100%;
+    max-width:420px;
+    padding:20px;
+}
+
+.logo{
+    text-align:center;
+    margin-bottom:28px;
+}
+
+.logo h1{
+    font-size:36px;
+    color:#2563eb;
+    letter-spacing:3px;
+    font-weight:700;
+}
+
+.logo p{
+    color:#1c63f0;
+    font-size:20px;
+    margin-top:6px;
+}
+
+.card{
+    background:#ffffff;
+    border-radius:12px;
+    padding:30px;
+    box-shadow:0 4px 12px rgba(0,0,0,0.08);
+}
+
+.tabs{
+    display:flex;
+    margin-bottom:24px;
+    background:#e5e7eb;
+    border-radius:8px;
+    padding:4px;
+}
+
+.tab{
+    flex:1;
+    padding:10px;
+    text-align:center;
+    border-radius:6px;
+    cursor:pointer;
+    font-size:15px;
+    font-weight:600;
+    color:#6b7280;
+}
+
+.tab.active{
+    background:#2563eb;
+    color:white;
+}
+
+.field{
+    margin-bottom:16px;
+}
+
+.field label{
+    font-size:18px;
+    color:#374151;
+    display:block;
+    margin-bottom:6px;
+    font-weight:500;
+}
+
+.field input,.field select{
+    width:100%;
+    padding:12px;
+    background:#f9fafb;
+    border:1px solid #d1d5db;
+    border-radius:6px;
+    color:#111827;
+    font-size:15px;
+    outline:none;
+}
+
+.field input:focus,.field select:focus{
+    border-color:#2563eb;
+}
+
+.row2{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+}
+
+.btn{
+    width:100%;
+    padding:12px;
+    background:#2563eb;
+    border:none;
+    border-radius:8px;
+    font-size:19px;
+    font-weight:600;
+    color:white;
+    cursor:pointer;
+    margin-top:10px;
+}
+
+.btn:hover{
+    background:#1d4ed8;
+}
+
+.forgot-link{
+    text-align:right;
+    margin-top:6px;
+}
+
+.forgot-link a{
+    color:#6b7280;
+    font-size:13px;
+}
+
+.forgot-link a:hover{
+    color:#2563eb;
+}
+
+.back-link{
+    text-align:center;
+    margin-top:16px;
+}
+
+.back-link a{
+    color:#6b7280;
+    font-size:13px;
+}
+
+.back-link a:hover{
+    color:#2563eb;
+}
+
+.err{
+    background:#fee2e2;
+    border:1px solid #ef4444;
+    border-radius:6px;
+    padding:10px;
+    font-size:14px;
+    color:#b91c1c;
+    margin-bottom:14px;
+    display:none;
+}
+
+.err.show{display:block;}
+
+.ok{
+    background:#dcfce7;
+    border:1px solid #22c55e;
+    border-radius:6px;
+    padding:10px;
+    font-size:14px;
+    color:#166534;
+    margin-bottom:14px;
+    display:none;
+}
+
+.ok.show{display:block;}
+
+.forgot-hint{
+    font-size:13px;
+    color:#6b7280;
+    margin-bottom:16px;
+    line-height:1.5;
+}
+
+#loginForm,#registerForm,#forgotForm{
+    display:none;
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo">
+    <h1>POSEY</h1>
+    <p>AI-Powered Fitness Trainer</p>
+  </div>
+  <div class="card">
+    <div class="tabs" id="tabBar">
+      <div class="tab" id="tabLogin" onclick="showTab('login')">Login</div>
+      <div class="tab" id="tabRegister" onclick="showTab('register')">Sign Up</div>
+    </div>
+
+    <div class="err" id="errMsg"></div>
+    <div class="ok"  id="okMsg"></div>
+
+    <!-- LOGIN -->
+    <div id="loginForm">
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="lEmail" placeholder="you@email.com">
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="lPass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+        <div class="forgot-link"><a onclick="showTab('forgot')">Forgot password?</a></div>
+      </div>
+      <button class="btn" onclick="doLogin()">Login</button>
+    </div>
+
+    <!-- REGISTER -->
+    <div id="registerForm">
+      <div class="field"><label>Full Name</label><input type="text" id="rName" placeholder="Your name"></div>
+      <div class="field"><label>Email</label><input type="email" id="rEmail" placeholder="you@email.com"></div>
+      <div class="field"><label>Password</label><input type="password" id="rPass" placeholder="Min 6 characters"></div>
+      <div class="row2">
+        <div class="field"><label>Height (cm)</label><input type="number" id="rHeight" placeholder="170"></div>
+        <div class="field"><label>Weight (kg)</label><input type="number" id="rWeight" placeholder="65"></div>
+      </div>
+      <div class="field">
+        <label>Fitness Goal</label>
+        <select id="rGoal">
+          <option value="weight loss">Weight Loss</option>
+          <option value="muscle gain">Muscle Gain</option>
+          <option value="flexibility">Flexibility</option>
+          <option value="general fitness" selected>General Fitness</option>
+          <option value="stress relief">Stress Relief</option>
+        </select>
+      </div>
+      <button class="btn" onclick="doRegister()">Create Account</button>
+    </div>
+
+    <!-- FORGOT PASSWORD -->
+    <div id="forgotForm">
+      <p class="forgot-hint">Enter your registered email. Your password will be reset to <strong style="color:#00f5a0">posey123</strong> — you can change it after login.</p>
+      <div class="field"><label>Email</label><input type="email" id="fEmail" placeholder="you@email.com" onkeydown="if(event.key==='Enter')doForgot()"></div>
+      <button class="btn" onclick="doForgot()">Reset My Password</button>
+      <div class="back-link"><a onclick="showTab('login')">← Back to Login</a></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const API = 'http://localhost:5000'
+
+function showTab(tab){
+  document.getElementById('loginForm').style.display    = tab==='login'    ? 'block':'none'
+  document.getElementById('registerForm').style.display = tab==='register' ? 'block':'none'
+  document.getElementById('forgotForm').style.display   = tab==='forgot'   ? 'block':'none'
+  document.getElementById('tabBar').style.display       = tab==='forgot'   ? 'none' :'flex'
+  document.getElementById('tabLogin').classList.toggle('active',   tab==='login')
+  document.getElementById('tabRegister').classList.toggle('active', tab==='register')
+  hideErr(); hideOk()
+}
+
+function showErr(msg){ const e=document.getElementById('errMsg'); e.innerText=msg; e.classList.add('show') }
+function hideErr(){ document.getElementById('errMsg').classList.remove('show') }
+function showOk(msg){ const e=document.getElementById('okMsg'); e.innerText=msg; e.classList.add('show') }
+function hideOk(){ document.getElementById('okMsg').classList.remove('show') }
+
+function saveAndGo(data){
+  localStorage.setItem('posey_token', data.token)
+  localStorage.setItem('posey_user',  JSON.stringify(data.user))
+  window.location = 'dashboard.html'
+}
+
+async function doLogin(){
+  const email=document.getElementById('lEmail').value.trim()
+  const pass =document.getElementById('lPass').value
+  if(!email||!pass){ showErr('Please fill all fields'); return }
+  try{
+    const r=await fetch(API+'/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pass})})
+    const d=await r.json()
+    if(!r.ok){ showErr(d.error||'Login failed'); return }
+    saveAndGo(d)
+  }catch(e){ showErr('Cannot connect to server. Is app.py running?') }
+}
+
+async function doRegister(){
+  const name=document.getElementById('rName').value.trim()
+  const email=document.getElementById('rEmail').value.trim()
+  const pass=document.getElementById('rPass').value
+  const height=document.getElementById('rHeight').value
+  const weight=document.getElementById('rWeight').value
+  const goal=document.getElementById('rGoal').value
+  if(!name||!email||!pass){ showErr('Name, email and password required'); return }
+  try{
+    const r=await fetch(API+'/auth/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,email,password:pass,height:height||null,weight:weight||null,goal})})
+    const d=await r.json()
+    if(!r.ok){ showErr(d.error||'Registration failed'); return }
+    saveAndGo(d)
+  }catch(e){ showErr('Cannot connect to server. Is app.py running?') }
+}
+
+async function doForgot(){
+  const email=document.getElementById('fEmail').value.trim()
+  if(!email){ showErr('Please enter your email'); return }
+  try{
+    const r=await fetch(API+'/auth/forgot',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})})
+    const d=await r.json()
+    if(!r.ok){ showErr(d.error||'Error'); return }
+    showOk('✓ Password reset! Login with password: posey123')
+    setTimeout(()=>showTab('login'), 3000)
+  }catch(e){ showErr('Cannot connect to server. Is app.py running?') }
+}
+
+// Start on login tab
+showTab('login')
+
+// Auto-redirect if already logged in
+if(localStorage.getItem('posey_token')) window.location='dashboard.html'
+</script>
+</body>
+</html>
